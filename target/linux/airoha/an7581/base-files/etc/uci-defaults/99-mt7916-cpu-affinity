@@ -1,4 +1,10 @@
 #!/bin/sh
+# HG5585F 系列（MT7916D + WED）：WED 与 RPS 冲突，默认关 packet_steering。
+#
+# 2026-11-29 调整：不再 disable/stop packet_steering 服务——那样会让后续按能力
+# 探测的 /etc/init.d/hw-accel（AN 仓）在"WED 未生效、需要多核 RPS"的场景下
+# 无法把服务拉回来。本脚本只写 uci 默认值；是否最终启用由 hw-accel 每次开机
+# 探测 WED 在位与否后决定（WED 在位 → 0；无 WED 且多核 → 1）。
 
 . /lib/functions.sh
 
@@ -9,8 +15,6 @@ fiberhome,hg5585f-cu)
 		set network.globals.packet_steering='0'
 		commit network
 	EOF
-	/etc/init.d/packet_steering disable
-	/etc/init.d/packet_steering stop
 	;;
 esac
 
