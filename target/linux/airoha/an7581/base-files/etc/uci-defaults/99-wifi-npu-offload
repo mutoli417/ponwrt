@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# HG5585F 系列：固定 NPU/PPE + MT7916 WED 流表卸载与 Fullcone NAT 开关。
-# feed 侧 firewall4 默认值可能关闭硬件卸载；这里按参考镜像强制四项，幂等可重复执行。
+# HG5585F 系列：固定 Fullcone NAT；PPE/WED 由每次开机的能力探测决定。
+# 不在 uci-defaults 里盲开 flow_offloading_hw，避免无 PPE 机型渲染空卸载标志。
 
 . /lib/functions.sh
 
@@ -10,12 +10,11 @@ case "$(board_name)" in
 fiberhome,hg5585f-ct|\
 fiberhome,hg5585f-cu)
 	uci -q batch <<-EOF
-		set firewall.@defaults[0].flow_offloading='1'
-		set firewall.@defaults[0].flow_offloading_hw='1'
 		set firewall.@defaults[0].fullcone='1'
 		set firewall.@defaults[0].fullcone6='0'
 		commit firewall
 	EOF
+	[ -x /etc/init.d/hw-accel ] && /etc/init.d/hw-accel enable
 	;;
 esac
 
