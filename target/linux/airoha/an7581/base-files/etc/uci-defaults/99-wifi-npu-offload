@@ -14,8 +14,10 @@ fiberhome,hg5585f-cu)
 		set firewall.@defaults[0].fullcone6='0'
 		commit firewall
 	EOF
-	[ -x /etc/init.d/hw-accel ] && /etc/init.d/hw-accel enable
 	;;
 esac
+
+# 所有 an7581 机型统一启用自动匹配（无硬件时脚本自行降级，不产生副作用）
+[ -x /etc/init.d/hw-accel ] && /etc/init.d/hw-accel enable
 
 exit 0
