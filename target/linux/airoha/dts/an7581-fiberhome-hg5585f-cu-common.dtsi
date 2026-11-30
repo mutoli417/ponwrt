@@ -2,6 +2,7 @@
 /dts-v1/;
 
 #include "an7581-fiberhome-hg5585f-common.dtsi"
+#include "an7581-npu-mt7916-wlan.dtsi"
 
 /* The CU variant maps its four panel ports to internal PHY1 through PHY4. */
 &gsw_port1 {
@@ -15,36 +16,4 @@
 
 &eth {
 	airoha,wed = <&wed0>, <&wed1>;
-};
-
-/*
- * MT7916D RX-only NPU offload buffers (vendor 98K firmware; WED v1 handles
- * TX). Same 512 MiB DRAM layout as HG5585F-CT / ZN515XG-D: placed above kernel
- * decompression (0x8a000000..0x8b400000) and below the U-Boot relocated FDT
- * (~0x9ea95000).
- */
-&{/reserved-memory} {
-	#address-cells = <2>;
-	#size-cells = <2>;
-	ranges;
-
-	npu_pkt: npu-pkt@94000000 {
-		no-map;
-		reg = <0x0 0x94000000 0x0 0x1000000>;
-	};
-
-	npu_ba: npu-ba@95000000 {
-		no-map;
-		reg = <0x0 0x95000000 0x0 0x200000>;
-	};
-};
-
-/* CU variant runs the vendor 98K MT7916 RX-only NPU firmware pair. */
-&npu {
-	memory-region = <&npu_binary>, <&npu_pkt>, <&npu_ba>;
-	memory-region-names = "binary", "pkt", "ba";
-	firmware-name = "airoha/en7581_MT7916_npu_rv32.bin",
-			"airoha/en7581_MT7916_npu_data.bin";
-	airoha,npu-mt7916-rx;
-	status = "okay";
 };
