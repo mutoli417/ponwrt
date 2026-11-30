@@ -204,7 +204,8 @@ define Device/fiberhome_hg5585f-ct
   DEVICE_MODEL := HG5585F
   DEVICE_VARIANT := CT
   DEVICE_DTS := an7581-fiberhome-hg5585f-ct
-  DEVICE_PACKAGES += kmod-phy-maxlinear
+  DEVICE_PACKAGES += kmod-phy-maxlinear \
+    airoha-en7581-mt7916-npu-firmware
   $(call Device/fiberhome_hg5585f-images)
 endef
 TARGET_DEVICES += fiberhome_hg5585f-ct
