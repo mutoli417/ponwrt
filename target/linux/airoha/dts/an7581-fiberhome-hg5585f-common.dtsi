@@ -236,6 +236,12 @@
 
 &npu {
 	status = "okay";
+	/* 本机无线为 MT7916D，NPU 仅承担有线 PPE 转发；加载内核默认 EN7581
+	 * NPU 固件对（en7581_npu_rv32/data，对应 airoha-en7581-npu-firmware）。
+	 * 显式声明 firmware-name，LuCI 状态页才能从 DTS 反查 rv32 固件并提取
+	 * 版本号（缺该属性时页面版本恒 Unknown）。 */
+	firmware-name = "airoha/en7581_npu_rv32.bin",
+	                "airoha/en7581_npu_data.bin";
 };
 
 &eth {
