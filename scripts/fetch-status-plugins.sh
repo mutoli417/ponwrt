@@ -98,9 +98,26 @@ if [ ! -f "$PODIR/zh_Hans/airoha-npu.po" ]; then
   echo "::error::NPU 中文 po 缺失（改名后应为 zh_Hans/airoha-npu.po）"
   exit 1
 fi
-python3 "$GITHUB_WORKSPACE/scripts/patch-airoha-npu-i18n.py" \
+python3 "$WS/scripts/patch-airoha-npu-i18n.py" \
   "$PODIR/zh_Hans/airoha-npu.po" \
   || { echo "::error::NPU 中文覆盖翻译补丁未命中"; exit 1; }
+
+# 2.7) NPU 安全加固（与 AN diy-part.sh 同源）：超频闸门默认关闭、超频上限
+#      1600->1200MHz、NPU 频率取值回退 clk_summary（an7581 无 per-clock
+#      clk_rate 目录）。先跑自检（含「未打补丁必须验不过」反向对照与幂等性），
+#      再打补丁并校验不变量；任何一步失败即 exit 1，宁可构建失败也不产出
+#      「看似打了补丁」的固件。
+NPU_RPCD="$PKG_DIR/luci-app-airoha-npu/root/usr/libexec/rpcd/luci.airoha_npu"
+if [ ! -f "$NPU_RPCD" ]; then
+  echo "::error::rpcd 后端缺失: $NPU_RPCD"
+  exit 1
+fi
+bash "$WS/scripts/verify-npu-patch-selftest.sh" "$WS" "$NPU_RPCD" \
+  || { echo "::error::NPU 补丁自检失败"; exit 1; }
+python3 "$WS/scripts/patch-airoha-npu-safety.py" "$NPU_RPCD" \
+  || { echo "::error::NPU 安全加固补丁未命中锚点"; exit 1; }
+python3 "$WS/scripts/verify-airoha-npu-guards.py" "$NPU_RPCD" \
+  || { echo "::error::NPU 空值保护不变量校验失败"; exit 1; }
 
 # 3) 执行权限：拷贝/解压不保留 rpcd 后端、/usr/sbin 工具、init.d 脚本可执行位
 find "$PKG_DIR" -path "*/libexec/rpcd/*"  -type f -exec chmod 0755 {} \;
