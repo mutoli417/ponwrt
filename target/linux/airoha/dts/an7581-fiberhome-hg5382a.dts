@@ -124,6 +124,10 @@
 
 &npu {
 	status = "okay";
+	/* 内核默认加载 mt7992 NPU 固件；显式声明 firmware-name，LuCI 状态页
+	 * 才能从 DTS 反查 rv32 固件并提取版本号（缺该属性时页面版本恒 Unknown）。 */
+	firmware-name = "airoha/en7581_npu_rv32.bin",
+	                "airoha/en7581_npu_data.bin";
 };
 
 &eth {
