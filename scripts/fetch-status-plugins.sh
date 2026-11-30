@@ -76,15 +76,30 @@ else
   echo "::warning::拉取 $NPU_URL 失败，沿用 custom-packages.zip 预置目录"
 fi
 
-# 2.5) 中文覆盖翻译（scripts/patch-airoha-npu-i18n.py，与 AN 仓同源）：
+# 2.5) po 改名（与 AN diy-part.sh 对齐）：luci.mk 按 po 主名生成 lmo，
+#      运行时按 LUCI_BASENAME(=airoha-npu) 查找；不改名则中文 lmo 不加载。
+PODIR="$PKG_DIR/luci-app-airoha-npu/po"
+if [ -f "$PODIR/zh_Hans/luci-app-airoha-npu.po" ]; then
+  # 确保 Language 头是 zh_Hans（上游头部缺字段时 po2lmo 可能识别异常）
+  grep -q '^"Language:' "$PODIR/zh_Hans/luci-app-airoha-npu.po" || \
+    sed -i 's/^msgstr ""$/msgstr ""\n"Language: zh_Hans\\n"/' "$PODIR/zh_Hans/luci-app-airoha-npu.po"
+  mv "$PODIR/zh_Hans/luci-app-airoha-npu.po" "$PODIR/zh_Hans/airoha-npu.po"
+  echo "✅ po 改名: luci-app-airoha-npu.po -> airoha-npu.po（luci.mk 按 LUCI_BASENAME 查找）"
+fi
+if [ -f "$PODIR/es/luci-app-airoha-npu.po" ]; then
+  mv "$PODIR/es/luci-app-airoha-npu.po" "$PODIR/es/airoha-npu.po"
+fi
+echo "   po/zh_Hans: $(ls -1 "$PODIR/zh_Hans/" 2>/dev/null | tr '\n' ' ')"
+
+# 2.6) 中文覆盖翻译（scripts/patch-airoha-npu-i18n.py，与 AN 仓同源）：
 #      补齐上游漏译/保留英文的五处——菜单标题 SoC Status、超频确认长句、
 #      CPU DMA 1/2、SoC 行标签。幂等；条目未生效即 exit 1。
-NPU_PO="$(ls "$PKG_DIR/luci-app-airoha-npu/po/zh_Hans/"*.po 2>/dev/null | head -1)"
-if [ -z "$NPU_PO" ]; then
-  echo "::error::NPU 中文 po 缺失（po/zh_Hans/*.po 未找到）"
+if [ ! -f "$PODIR/zh_Hans/airoha-npu.po" ]; then
+  echo "::error::NPU 中文 po 缺失（改名后应为 zh_Hans/airoha-npu.po）"
   exit 1
 fi
-python3 "$GITHUB_WORKSPACE/scripts/patch-airoha-npu-i18n.py" "$NPU_PO" \
+python3 "$GITHUB_WORKSPACE/scripts/patch-airoha-npu-i18n.py" \
+  "$PODIR/zh_Hans/airoha-npu.po" \
   || { echo "::error::NPU 中文覆盖翻译补丁未命中"; exit 1; }
 
 # 3) 执行权限：拷贝/解压不保留 rpcd 后端、/usr/sbin 工具、init.d 脚本可执行位
