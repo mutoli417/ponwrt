@@ -76,6 +76,17 @@ else
   echo "::warning::拉取 $NPU_URL 失败，沿用 custom-packages.zip 预置目录"
 fi
 
+# 2.5) 中文覆盖翻译（scripts/patch-airoha-npu-i18n.py，与 AN 仓同源）：
+#      补齐上游漏译/保留英文的五处——菜单标题 SoC Status、超频确认长句、
+#      CPU DMA 1/2、SoC 行标签。幂等；条目未生效即 exit 1。
+NPU_PO="$(ls "$PKG_DIR/luci-app-airoha-npu/po/zh_Hans/"*.po 2>/dev/null | head -1)"
+if [ -z "$NPU_PO" ]; then
+  echo "::error::NPU 中文 po 缺失（po/zh_Hans/*.po 未找到）"
+  exit 1
+fi
+python3 "$GITHUB_WORKSPACE/scripts/patch-airoha-npu-i18n.py" "$NPU_PO" \
+  || { echo "::error::NPU 中文覆盖翻译补丁未命中"; exit 1; }
+
 # 3) 执行权限：拷贝/解压不保留 rpcd 后端、/usr/sbin 工具、init.d 脚本可执行位
 find "$PKG_DIR" -path "*/libexec/rpcd/*"  -type f -exec chmod 0755 {} \;
 find "$PKG_DIR" -path "*/usr/sbin/*"      -type f -exec chmod 0755 {} \;
