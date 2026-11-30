@@ -217,6 +217,7 @@ define Device/fiberhome_hg5585f-cu
   DEVICE_MODEL := HG5585F
   DEVICE_VARIANT := CU
   DEVICE_DTS := an7581-fiberhome-hg5585f-cu
+  DEVICE_PACKAGES += airoha-en7581-mt7916-npu-firmware
   $(call Device/fiberhome_hg5585f-images)
 endef
 TARGET_DEVICES += fiberhome_hg5585f-cu
