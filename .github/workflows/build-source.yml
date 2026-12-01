@@ -700,7 +700,8 @@ jobs:
             {
               echo "CONFIG_TARGET_MULTI_PROFILE=y"
               echo "CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_${PROFILE}=y"
-              echo "CONFIG_TARGET_DEVICE_PACKAGES_airoha_${SOC}_DEVICE_${PROFILE}=\"\""
+              # 不覆写 CONFIG_TARGET_DEVICE_PACKAGES_...=""：空串会抹掉 image.mk
+              # DEVICE_PACKAGES 清单（CT/CU 的 airoha-en7581-mt7916-npu-firmware 在里面）。
             } >> .config
             echo "已裁剪为: CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_${PROFILE}=y"
           fi
@@ -746,10 +747,22 @@ jobs:
             {
               echo "CONFIG_TARGET_MULTI_PROFILE=y"
               echo "CONFIG_TARGET_DEVICE_airoha_${SOC}_DEVICE_${PROFILE}=y"
-              echo "CONFIG_TARGET_DEVICE_PACKAGES_airoha_${SOC}_DEVICE_${PROFILE}=\"\""
             } >> .config
             echo "已裁剪为单一机型: airoha_${SOC}_DEVICE_${PROFILE}"
           fi
+          # HG5585F-CT/CU：DTS 指向 98K MT7916 固件对，必须显式换包。
+          # SoC 基座里默认 EN7581 对 =y、98K 包未声明；不换的话 rootfs 装的是
+          # en7581_npu_rv32.bin，而 firmware-name 要 en7581_MT7916_npu_rv32.bin，
+          # probe 加载失败 → NPU 离线（与 AN 仓 #145 同根因）。
+          case "${PROFILE}" in
+            fiberhome_hg5585f-ct|fiberhome_hg5585f-cu)
+              {
+                echo "# CONFIG_PACKAGE_airoha-en7581-npu-firmware is not set"
+                echo "CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y"
+              } >> .config
+              echo "✅ ${PROFILE}: 已切换 98K MT7916 NPU 固件包"
+              ;;
+          esac
           make defconfig
           # 强制确保状态插件 + 全部依赖配置正确（防止被 defconfig 剔除）
           echo "🔒 强制确保状态插件 + 全部依赖配置（defconfig 后）..."
@@ -887,6 +900,26 @@ jobs:
             exit 1
           fi
           echo "✅ PON 关键包校验通过"
+
+          # NPU 固件包校验（对齐 AN 仓 400fdbc）：=y 只代表要编，落 =m 只出 .apk
+          # 不进 rootfs，开机 airoha-npu probe 无固件可加载 → PPE 退回 CPU、LuCI 版本 Unknown。
+          case "$PROFILE" in
+            fiberhome_hg5585f-ct|fiberhome_hg5585f-cu)
+              if ! grep -q "^CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y" .config; then
+                echo "::error::${PROFILE} 的 98K NPU 固件包 airoha-en7581-mt7916-npu-firmware 未 =y（defconfig 后被剔除或落 =m）"
+                exit 1
+              fi
+              echo "✅ ${PROFILE} 98K NPU 固件包校验通过"
+              ;;
+            all)
+              : # 全机型走 image.mk DEVICE_PACKAGES，由产物 manifest 断言兜底
+              ;;
+            *)
+              if ! grep -q "^CONFIG_PACKAGE_airoha-en7581-npu-firmware=y" .config; then
+                echo "::warning::${PROFILE} 的 airoha-en7581-npu-firmware 未 =y，NPU 可能无固件可加载，以产物 manifest 复核"
+              fi
+              ;;
+          esac
 
           # =========================================================
           # 状态插件校验：第三方包若在 package/custom 里缺失，
@@ -1311,6 +1344,40 @@ jobs:
           # 全量再冻一次：target 阶段会顺带编出一批 host 包（python3 等），
           # 这些戳只有编译结束才存在。source 模式下它们同样会被自举。
           bash "$GITHUB_WORKSPACE/scripts/pwrt-cache.sh" freeze "$CACHE_ROOT" || true
+
+      # 产物级断言：rootfs manifest 必须含 NPU 固件包（对齐 AN 仓 ebc6d3d）。
+      # defconfig 后的校验只看 .config；profile=all 时 98K 包走 image.mk
+      # DEVICE_PACKAGES 不经 .config，这里是唯一核对「固件里真的装了」的环节。
+      - name: Verify NPU firmware in rootfs manifests
+        if: env.BUILD_SCOPE != 'toolchain-only' && env.SOC == 'an7581'
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          shopt -s nullglob
+          MANS=( bin/targets/airoha/an7581/*.manifest )
+          if [ ${#MANS[@]} -eq 0 ]; then
+            echo "::error::bin/targets/airoha/an7581 下没有 .manifest，产物未生成或路径不对"
+            exit 1
+          fi
+          BAD=0
+          for m in "${MANS[@]}"; do
+            name=$(basename "$m" .manifest)
+            case "$name" in
+              *hg5585f-ct*|*hg5585f-cu*)
+                if ! grep -q "^airoha-en7581-mt7916-npu-firmware " "$m"; then
+                  echo "::error::${name} 的 rootfs manifest 没有 airoha-en7581-mt7916-npu-firmware —— 刷机后 NPU 无固件可加载"
+                  BAD=1
+                else
+                  echo "✅ ${name}: 98K NPU 固件包已装入 rootfs"
+                fi
+                ;;
+              *)
+                if ! grep -q "^airoha-en7581-npu-firmware " "$m"; then
+                  echo "::warning::${name} 的 rootfs manifest 没有 airoha-en7581-npu-firmware（该机型可能不带 NPU 固件，属预期则忽略）"
+                fi
+                ;;
+            esac
+          done
+          [ "$BAD" -eq 0 ] || { echo "::error::NPU 固件包产物断言失败，不发布残缺固件"; exit 1; }
 
       # 回归断言：init.d/homeproxy 必须带执行位。
       # 背景：补丁脚本用 awk 重写 init 脚本后 mv 覆盖，临时文件不带 +x，曾导致产物 644、
