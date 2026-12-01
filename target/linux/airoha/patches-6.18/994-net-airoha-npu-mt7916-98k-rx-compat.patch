@@ -97,20 +97,28 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  	regmap_write(npu->regmap, REG_CR_NPU_MIB(10),
  		     res.start + NPU_EN7581_FIRMWARE_RV32_MAX_SIZE);
  	regmap_write(npu->regmap, REG_CR_NPU_MIB(11), 0x40000); /* SRAM 256K */
-@@ -835,6 +864,11 @@ static int airoha_npu_probe(struct platf
+@@ -835,10 +864,14 @@ static int airoha_npu_probe(struct platf
  	regmap_write(npu->regmap, REG_CR_BOOT_TRIGGER, 0x1);
  	msleep(100);
  
 -	if (!airoha_npu_wlan_msg_get(npu, 0, WLAN_FUNC_GET_WAIT_NPU_VERSION,
--				     &val, sizeof(val), GFP_KERNEL))
-+	if (npu->mt7916_rx_only)
+-				     &val, sizeof(val), GFP_KERNEL)) {
+-		npu->fw_version = val;
+-		npu->fw_version_valid = true;
+-		dev_info(dev, "NPU fw version: %0d.%d\n",
+-			 (val >> 16) & 0xffff, val & 0xffff);
+-	}
++	if (npu->mt7916_rx_only) {
 +		dev_info(dev,
 +			 "MT7916 98K RX-only NPU booted (hostadpt=%pad)\n",
 +			 &npu->hostadpt_desc_dma);
-+	else if (!airoha_npu_wlan_msg_get(npu, 0,
-+					  WLAN_FUNC_GET_WAIT_NPU_VERSION,
-+					  &val, sizeof(val), GFP_KERNEL))
- 		dev_info(dev, "NPU fw version: %0d.%d\n",
++	} else if (!airoha_npu_wlan_msg_get(npu, 0, WLAN_FUNC_GET_WAIT_NPU_VERSION,
++				     &val, sizeof(val), GFP_KERNEL)) {
++		npu->fw_version = val;
++		npu->fw_version_valid = true;
++		dev_info(dev, "NPU fw version: %0d.%d\n",
++			 (val >> 16) & 0xffff, val & 0xffff);
++	}
 @@ -887,6 +941,8 @@ module_platform_driver(airoha_npu_driver
  
  MODULE_FIRMWARE(NPU_EN7581_FIRMWARE_DATA);
