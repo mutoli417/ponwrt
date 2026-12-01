@@ -27,7 +27,7 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  #define NPU_EN7581_7996_FIRMWARE_DATA		"airoha/en7581_MT7996_npu_data.bin"
  #define NPU_EN7581_7996_FIRMWARE_RV32		"airoha/en7581_MT7996_npu_rv32.bin"
  #define NPU_AN7583_FIRMWARE_DATA		"airoha/an7583_npu_data.bin"
-@@ -523,6 +525,10 @@ static int airoha_npu_wlan_msg_get(struc
+@@ -523,6 +525,10 @@
  	struct wlan_mbox_data *wlan_data;
  	int err, len;
  
@@ -38,7 +38,7 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  	len = sizeof(*wlan_data) + data_len;
  	wlan_data = kzalloc(len, gfp);
  	if (!wlan_data)
-@@ -570,20 +576,30 @@ static int airoha_npu_wlan_init_memory(s
+@@ -570,20 +576,30 @@
  	if (err)
  		return err;
  
@@ -77,7 +77,7 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  
  	if (of_property_match_string(npu->dev->of_node, "memory-region-names",
  				     "ba") >= 0) {
-@@ -845,6 +861,19 @@ static int airoha_npu_probe(struct platf
+@@ -849,6 +865,19 @@
  	if (err)
  		return err;
  
@@ -97,29 +97,20 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  	regmap_write(npu->regmap, REG_CR_NPU_MIB(10),
  		     res.start + NPU_EN7581_FIRMWARE_RV32_MAX_SIZE);
  	regmap_write(npu->regmap, REG_CR_NPU_MIB(11), 0x40000); /* SRAM 256K */
-@@ -835,10 +864,14 @@ static int airoha_npu_probe(struct platf
+@@ -866,7 +895,11 @@
  	regmap_write(npu->regmap, REG_CR_BOOT_TRIGGER, 0x1);
  	msleep(100);
  
 -	if (!airoha_npu_wlan_msg_get(npu, 0, WLAN_FUNC_GET_WAIT_NPU_VERSION,
--				     &val, sizeof(val), GFP_KERNEL)) {
--		npu->fw_version = val;
--		npu->fw_version_valid = true;
--		dev_info(dev, "NPU fw version: %0d.%d\n",
--			 (val >> 16) & 0xffff, val & 0xffff);
--	}
 +	if (npu->mt7916_rx_only) {
 +		dev_info(dev,
 +			 "MT7916 98K RX-only NPU booted (hostadpt=%pad)\n",
 +			 &npu->hostadpt_desc_dma);
 +	} else if (!airoha_npu_wlan_msg_get(npu, 0, WLAN_FUNC_GET_WAIT_NPU_VERSION,
-+				     &val, sizeof(val), GFP_KERNEL)) {
-+		npu->fw_version = val;
-+		npu->fw_version_valid = true;
-+		dev_info(dev, "NPU fw version: %0d.%d\n",
-+			 (val >> 16) & 0xffff, val & 0xffff);
-+	}
-@@ -887,6 +941,8 @@ module_platform_driver(airoha_npu_driver
+ 				     &val, sizeof(val), GFP_KERNEL)) {
+ 		npu->fw_version = val;
+ 		npu->fw_version_valid = true;
+@@ -891,6 +924,8 @@
  
  MODULE_FIRMWARE(NPU_EN7581_FIRMWARE_DATA);
  MODULE_FIRMWARE(NPU_EN7581_FIRMWARE_RV32);
@@ -130,7 +121,7 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  MODULE_FIRMWARE(NPU_AN7583_FIRMWARE_DATA);
 --- a/include/linux/soc/airoha/airoha_offload.h
 +++ b/include/linux/soc/airoha/airoha_offload.h
-@@ -91,6 +91,11 @@ static inline void airoha_ppe_dev_check_
+@@ -91,6 +91,11 @@
  #define NPU_RX0_DESC_NUM	512
  #define NPU_RX1_DESC_NUM	512
  
@@ -142,7 +133,7 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  /* CTRL */
  #define NPU_RX_DMA_DESC_LAST_MASK	BIT(29)
  #define NPU_RX_DMA_DESC_LEN_MASK	GENMASK(28, 15)
-@@ -216,6 +221,9 @@ struct airoha_npu {
+@@ -215,6 +220,9 @@
  	int irqs[NPU_NUM_IRQ];
  
  	struct airoha_foe_stats __iomem *stats;
@@ -152,7 +143,7 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  
  	struct {
  		int (*ppe_init)(struct airoha_npu *npu);
-@@ -295,6 +303,11 @@ static inline void airoha_npu_wlan_disab
+@@ -295,6 +303,11 @@
  {
  	npu->ops.wlan_disable_irq(npu, q);
  }
@@ -164,8 +155,8 @@ newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
  #else
  static inline struct airoha_npu *airoha_npu_get(struct device *dev)
  {
-@@ -349,6 +362,11 @@ static inline void airoha_npu_wlan_disab
- 						int q)
+@@ -349,6 +362,11 @@
+ static inline void airoha_npu_wlan_disable_irq(struct airoha_npu *npu, int q)
  {
  }
 +
