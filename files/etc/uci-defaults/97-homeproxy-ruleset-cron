@@ -1,11 +1,6 @@
 #!/bin/sh
 # 注册 HomeProxy 规则集定时更新：每周日 03:17 拉取最新 .srs
 # 更新失败时脚本内部保留旧规则集，不影响现有分流。
-# 代理平台未编入固件（无 /etc/init.d/homeproxy）时直接退出，不注册 cron。
-
-if [ ! -f /etc/init.d/homeproxy ]; then
-	exit 0
-fi
 
 CRON_TAG="#homeproxy_ruleset_autoupdate"
 LINE="17 3 * * 0 /sbin/homeproxy-update-ruleset.sh $CRON_TAG"

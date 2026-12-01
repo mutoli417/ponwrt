@@ -15,14 +15,10 @@ fi
 # 上游包安装的目录兜底（包缺失时静默创建，不影响其余启动项）
 mkdir -p /etc/smartdns/domain-set /etc/smartdns/ip-set /etc/smartdns/conf.d /etc/smartdns/download 2>/dev/null
 
-# smartdns 未编入固件时不注册探活 cron；看门狗脚本本身也会按
-# homeproxy.config.smartdns_enabled 开关早退。
-if [ -f /etc/init.d/smartdns ]; then
-	[ -f /etc/crontabs/root ] || touch /etc/crontabs/root
-	if ! grep -Fq "$CRON_TAG" /etc/crontabs/root; then
-		echo "$LINE" >> /etc/crontabs/root
-		logger -t "$TAG" "已注册 SmartDNS 探活 cron（每 5 分钟）"
-	fi
+[ -f /etc/crontabs/root ] || touch /etc/crontabs/root
+if ! grep -Fq "$CRON_TAG" /etc/crontabs/root; then
+	echo "$LINE" >> /etc/crontabs/root
+	logger -t "$TAG" "已注册 SmartDNS 探活 cron（每 5 分钟）"
 fi
 
 if [ -x /etc/init.d/cron ]; then
