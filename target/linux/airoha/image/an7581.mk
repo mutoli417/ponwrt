@@ -127,7 +127,7 @@ define Device/gemtek_xg2010g
   DEVICE_PACKAGES := kmod-gpio-button-hotplug kmod-leds-gpio \
 	kmod-phy-airoha-en8811h kmod-phy-realtek rtl826x-firmware \
 	kmod-airoha-en7572 kmod-airoha-xpon airoha-ponctl airoha-pond \
-	fitblk nand-utils ubi-utils
+	airoha-en7581-npu-firmware fitblk nand-utils ubi-utils
 endef
 TARGET_DEVICES += gemtek_xg2010g
 
@@ -167,7 +167,7 @@ define Device/fiberhome_hg5382a
   # The external 2.5G copper port uses MaxLinear GPY211.
   DEVICE_PACKAGES := kmod-gpio-button-hotplug kmod-leds-gpio kmod-phy-maxlinear \
     kmod-airoha-paged-bosa kmod-airoha-xpon airoha-ponctl airoha-pond \
-    fitblk nand-utils ubi-utils
+    airoha-en7581-npu-firmware fitblk nand-utils ubi-utils
 endef
 TARGET_DEVICES += fiberhome_hg5382a
 
@@ -253,6 +253,7 @@ define Device/znxt_zn515xg-d
     kmod-usb3 kmod-usb-ledtrig-usbport kmod-phy-airoha-en8811h \
     kmod-airoha-en7572 kmod-airoha-xpon airoha-ponctl airoha-pond \
     kmod-mt7915e kmod-mt7916-firmware znxt-zn515-mt7916-eeprom \
+    airoha-en7581-mt7916-npu-firmware \
     wpad-openssl \
     nand-utils ubi-utils $(AIROHA_USB_STORAGE_PACKAGES)
   DEVICE_PACKAGES += fitblk
@@ -265,7 +266,7 @@ define Device/znxt_zn504xg-d
   DEVICE_DTS := an7581-znxt-zn504xg-d
   DEVICE_PACKAGES := kmod-gpio-button-hotplug kmod-leds-gpio \
     kmod-phy-airoha-en8811h kmod-airoha-en7572 kmod-airoha-xpon \
-    airoha-ponctl airoha-pond nand-utils ubi-utils
+    airoha-ponctl airoha-pond airoha-en7581-npu-firmware nand-utils ubi-utils
   DEVICE_PACKAGES += fitblk
 endef
 TARGET_DEVICES += znxt_zn504xg-d
@@ -291,7 +292,7 @@ define Device/unionman_ung00a
 	append-metadata
   DEVICE_PACKAGES := kmod-gpio-button-hotplug kmod-leds-gpio \
 	 kmod-phy-airoha-en8811h kmod-airoha-en7572 kmod-airoha-xpon \
-	 airoha-ponctl airoha-pond fitblk nand-utils ubi-utils
+	 airoha-ponctl airoha-pond airoha-en7581-npu-firmware fitblk nand-utils ubi-utils
 endef
 TARGET_DEVICES += unionman_ung00a
 
@@ -317,7 +318,7 @@ define Device/h3c_hm2004-du
 	 kmod-usb3 kmod-usb-ledtrig-usbport \
 	 kmod-phy-airoha-en8811h kmod-airoha-en7572 kmod-airoha-xpon \
 	 airoha-ponctl airoha-pond \
-	 kmod-mt7915e kmod-mt7916-firmware wpad-openssl \
+	 kmod-mt7915e kmod-mt7916-firmware airoha-en7581-npu-firmware wpad-openssl \
 	 fitblk nand-utils ubi-utils $(AIROHA_USB_STORAGE_PACKAGES)
 endef
 TARGET_DEVICES += h3c_hm2004-du
@@ -333,7 +334,7 @@ define Device/nokia_xg-040g-md-common
     kmod-phy-airoha-en8811h kmod-regulator-userspace-consumer \
     kmod-usb-ledtrig-usbport kmod-usb3 kmod-airoha-en7572 \
     kmod-airoha-xpon airoha-ponctl airoha-pond \
-    $(AIROHA_USB_STORAGE_PACKAGES)
+    airoha-en7581-npu-firmware $(AIROHA_USB_STORAGE_PACKAGES)
 endef
 
 define Device/nokia_xg-040g-tf-common
@@ -387,7 +388,7 @@ define Device/quantum_q1000k-ubi
   DEVICE_ALT1_MODEL := Q1000K
   DEVICE_ALT1_VARIANT := UBI
   DEVICE_DTS := an7581-q1000k
-  DEVICE_PACKAGES := fitblk nand-utils rtl826x-firmware
+  DEVICE_PACKAGES := airoha-en7581-npu-firmware fitblk nand-utils rtl826x-firmware
   UBINIZE_OPTS := -E 5
   BLOCKSIZE := 128k
   PAGESIZE := 2048
@@ -461,7 +462,7 @@ define Device/fiberhome_an4475-g2
 	kmod-i2c-gpio kmod-i2c-algo-bit kmod-gpio-pca953x \
 	kmod-phy-realtek kmod-phy-motorcomm kmod-usb3 \
 	kmod-airoha-paged-bosa kmod-airoha-xpon airoha-ponctl airoha-pond \
-	wpad-openssl \
+	airoha-en7581-mt7996-npu-firmware wpad-openssl \
 	fitblk nand-utils ubi-utils
 endef
 TARGET_DEVICES += fiberhome_an4475-g2

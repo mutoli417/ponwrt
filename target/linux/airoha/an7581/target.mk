@@ -5,8 +5,8 @@ CPU_TYPE:=cortex-a53
 KERNELNAME:=Image dtbs
 FEATURES+=pwm audio
 
-DEFAULT_PACKAGES += \
-	airoha-en7581-npu-firmware kmod-nf-conntrack-bridge uboot-envtools
+# NPU firmware pairs are device-specific and declared in image/an7581.mk.
+DEFAULT_PACKAGES += kmod-nf-conntrack-bridge uboot-envtools
 
 define Target/Description
 	Build firmware images for Airoha an7581 ARM based boards.
