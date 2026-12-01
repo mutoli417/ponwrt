@@ -1,0 +1,49 @@
+From: mutoli417 <mutoli417@users.noreply.github.com>
+Subject: [PATCH] net: airoha: ppe: keep NPU PPE init on non-98K firmware
+
+991 (ppe-direct-cpu-programming-for-AN7581) switched PPE programming to
+the CPU for every AN7581 board (airoha_is_7581() is always true there) and
+disabled PPE flow stats for all of them. That is required for boards that
+run the MT7916 98K RX-only NPU firmware, whose firmware image has no PPE
+handlers, but it is a regression for boards such as HG5382A that run the
+default EN7581 firmware: they lose npu_attached in ppe debugfs and all
+per-flow hardware statistics, and move from the real-device-proven NPU
+init path to a CPU path never exercised on that hardware.
+
+Restrict the CPU path to boards whose NPU node carries
+airoha,npu-mt7916-rx (the same DT gate 994 uses), or that have no
+airoha,npu phandle on the ethernet node. Everything else keeps the NPU
+PPE handlers and the flow stats, exactly as before 991.
+
+Signed-off-by: mutoli417 <mutoli417@users.noreply.github.com>
+---
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -43,7 +43,26 @@
+ 
+ static bool airoha_ppe_use_cpu_init(struct airoha_eth *eth)
+ {
+-	return airoha_is_7581(eth);
++	struct device_node *np;
++	bool rx_only;
++
++	if (!airoha_is_7581(eth))
++		return false;
++
++	/* The default EN7581 NPU firmware implements the PPE handlers, so
++	 * keep programming the PPE through the NPU (and keep flow stats) on
++	 * boards that run it. Only the MT7916 98K RX-only firmware lacks
++	 * them (airoha,npu-mt7916-rx) and needs direct CPU programming, as
++	 * does a board without an NPU phandle on its ethernet node.
++	 */
++	np = of_parse_phandle(eth->dev->of_node, "airoha,npu", 0);
++	if (!np)
++		return true;
++
++	rx_only = of_property_read_bool(np, "airoha,npu-mt7916-rx");
++	of_node_put(np);
++
++	return rx_only;
+ }
+ 
+ static int airoha_ppe_get_num_stats_entries(struct airoha_ppe *ppe)
