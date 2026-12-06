@@ -36,9 +36,14 @@ FLUENT_URL="https://github.com/LazuliKao/luci-theme-fluent"
 BRANCH="main"
 
 clone() { # clone <url> <dest> [branch]
-  local url="$1" dest="$2" br="${3:-$BRANCH}"
+  local url="$1" dest="$2" br="${3:-$BRANCH}" log rc
   echo "--- git clone $url ($br) -> $dest"
-  git clone --depth 1 -b "$br" "$url" "$dest" 2>&1 | tail -3
+  # 日志落临时文件再 tail：直接管道会把退出码吞成 tail 的 0，失败被误判成功
+  log="$(mktemp)"
+  git clone --depth 1 -b "$br" "$url" "$dest" >"$log" 2>&1; rc=$?
+  tail -3 "$log"
+  rm -f "$log"
+  return "$rc"
 }
 
 # 从临时目录拷贝一个包进 PKG_DIR；源里缺 Makefile 时不动现有目录
