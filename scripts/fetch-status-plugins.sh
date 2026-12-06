@@ -8,7 +8,7 @@
 #   下列三个包，它们来自外部仓库：
 #     qwe-qaq/luci-app             main → luci-app-natmode
 #                                        luci-app-pon-status
-#     luanmuc/luci-app-airoha-npu  main → luci-app-airoha-npu
+#     Enceka/luci-app-airoha-npu  main → luci-app-airoha-npu
 #
 # 用法:
 #   bash scripts/fetch-status-plugins.sh [openwrt_dir]
@@ -31,7 +31,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 LUCI_APP_URL="https://github.com/qwe-qaq/luci-app"
-NPU_URL="https://github.com/luanmuc/luci-app-airoha-npu"
+NPU_URL="https://github.com/Enceka/luci-app-airoha-npu"
 BRANCH="main"
 
 clone() { # clone <url> <dest> [branch]
@@ -64,7 +64,7 @@ else
   echo "::warning::拉取 $LUCI_APP_URL 失败，沿用 custom-packages.zip 预置目录"
 fi
 
-# 2) luanmuc/luci-app-airoha-npu：仓库根目录即包目录。
+# 2) Enceka/luci-app-airoha-npu（v1.4.0）：仓库根目录即包目录。
 #    不能直接 clone 进 $PKG_DIR/luci-app-airoha-npu —— zip 预置时该目录已
 #    存在且非空，git clone 会拒绝克隆非空目标。先克隆到 TMP 再拷贝。
 if clone "$NPU_URL" "$TMP/airoha-npu"; then
@@ -78,6 +78,7 @@ fi
 
 # 2.5) po 改名（与 AN diy-part.sh 对齐）：luci.mk 按 po 主名生成 lmo，
 #      运行时按 LUCI_BASENAME(=airoha-npu) 查找；不改名则中文 lmo 不加载。
+#      Enceka v1.4.0 已自带 airoha-npu.po，下面的 mv 仅作旧命名兼容（no-op）。
 PODIR="$PKG_DIR/luci-app-airoha-npu/po"
 if [ -f "$PODIR/zh_Hans/luci-app-airoha-npu.po" ]; then
   # 确保 Language 头是 zh_Hans（上游头部缺字段时 po2lmo 可能识别异常）
