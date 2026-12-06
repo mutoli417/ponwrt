@@ -32,6 +32,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 LUCI_APP_URL="https://github.com/qwe-qaq/luci-app"
 NPU_URL="https://github.com/Enceka/luci-app-airoha-npu"
+FLUENT_URL="https://github.com/LazuliKao/luci-theme-fluent"
 BRANCH="main"
 
 clone() { # clone <url> <dest> [branch]
@@ -74,6 +75,21 @@ if clone "$NPU_URL" "$TMP/airoha-npu"; then
   echo "✅ luci-app-airoha-npu 已就位: package/custom/luci-app-airoha-npu"
 else
   echo "::warning::拉取 $NPU_URL 失败，沿用 custom-packages.zip 预置目录"
+fi
+
+# 2.8) LazuliKao/luci-theme-fluent：备用主题（默认皮肤仍为 bootstrap，可在 LuCI 设置里切换）。
+#      包在仓库 package/ 子目录下，先克隆到 TMP 再拷出子目录，否则 buildroot 扫不到 Makefile。
+if clone "$FLUENT_URL" "$TMP/fluent"; then
+  if [ -f "$TMP/fluent/package/luci-theme-fluent/Makefile" ]; then
+    rm -rf "$PKG_DIR/luci-theme-fluent"
+    cp -r "$TMP/fluent/package/luci-theme-fluent" "$PKG_DIR/luci-theme-fluent"
+    rm -rf "$PKG_DIR/luci-theme-fluent/.git"
+    echo "✅ luci-theme-fluent 已就位: package/custom/luci-theme-fluent（备用主题）"
+  else
+    echo "::warning::$TMP/fluent/package/luci-theme-fluent/Makefile 不存在，跳过 fluent 主题"
+  fi
+else
+  echo "::warning::拉取 $FLUENT_URL 失败，沿用现有版本（如有）"
 fi
 
 # 2.5) po 改名（与 AN diy-part.sh 对齐）：luci.mk 按 po 主名生成 lmo，

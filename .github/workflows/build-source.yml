@@ -791,13 +791,6 @@ jobs:
           # 把 10_system.js 的固件版本整行（含标签）从 fields 数组删除。LuCI 版本
           # 是运行时 RPC 动态拼接的（源码无 "LuCI Master" 字面量），文本删除无效。
 
-          # 再次隐藏 Argon 主题设置菜单
-          echo "🔒 再次隐藏 Argon 主题设置菜单..."
-          rm -rf package/feeds/luci/luci-app-argon-config 2>/dev/null || true
-          grep -rl "argon-config" feeds/luci --include="*.json" 2>/dev/null | while read -r f; do
-            sed -i '/argon-config/d' "$f" 2>/dev/null || true
-          done || true
-
           # 应用 CPU 使用率补丁
           echo "🔧 应用 CPU 使用率补丁..."
           if [ -f scripts/patch-luci-cpuusage.sh ]; then
